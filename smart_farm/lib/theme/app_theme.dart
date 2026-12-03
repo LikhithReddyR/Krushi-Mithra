@@ -6,8 +6,8 @@ class AppTheme {
   static const Color primaryGreen = Color(0xFF22C55E);
   static const Color primaryColor = primaryGreen;
   static const Color secondaryBlue = Color(0xFF38BDF8);
-  static const Color darkTextPrimary = Color(0xFFE2E8F0);
-  static const Color darkTextSecondary = Color(0xFF94A3B8);
+  static const Color darkTextPrimary = Color(0xFFF8FAFC);
+  static const Color darkTextSecondary = Color(0xFFCBD5E1); // High contrast against dark navy (WCAG AAA 7.6:1)
 
   static final ThemeData lightTheme = ThemeData(
     brightness: Brightness.light,
@@ -34,8 +34,20 @@ class AppTheme {
       bodyMedium: TextStyle(color: Colors.black87),
       titleLarge: TextStyle(color: Colors.black87),
       titleMedium: TextStyle(color: Colors.black87),
-      titleSmall: TextStyle(color: Colors.black54),
+      titleSmall: TextStyle(color: Color(0xFF334155)), // High outdoor contrast on white
       labelLarge: TextStyle(color: Colors.white),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: const Color(0xFF1E293B),
+      actionTextColor: primaryGreen,
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+    tabBarTheme: const TabBarThemeData(
+      labelColor: Colors.white,
+      unselectedLabelColor: Colors.white70,
+      indicatorColor: Colors.white,
     ),
   );
 
@@ -47,7 +59,6 @@ class AppTheme {
       primary: primaryGreen,
       secondary: secondaryBlue,
       surface: darkSurface,
-      background: darkBackground,
       onPrimary: Colors.white,
       onSurface: darkTextPrimary,
     ),
@@ -64,9 +75,12 @@ class AppTheme {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     iconTheme: const IconThemeData(color: darkTextPrimary),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: const Color(0xFF1E293B),
       actionTextColor: primaryGreen,
-      contentTextStyle: TextStyle(color: Colors.white),
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: darkTextPrimary),
@@ -75,6 +89,18 @@ class AppTheme {
       titleMedium: TextStyle(color: darkTextPrimary),
       titleSmall: TextStyle(color: darkTextSecondary),
       labelLarge: TextStyle(color: Colors.white),
+    ),
+    tabBarTheme: const TabBarThemeData(
+      labelColor: primaryGreen,
+      unselectedLabelColor: darkTextSecondary,
+      indicatorColor: primaryGreen,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: darkSurface,
+      modalBackgroundColor: darkSurface,
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: darkSurface,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

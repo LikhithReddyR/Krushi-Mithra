@@ -17,10 +17,40 @@ import 'package:smart_farm/services/weather_service.dart';
 import 'package:smart_farm/theme/app_theme.dart';
 import 'package:smart_farm/widgets/farm_loader.dart';
 import 'package:smart_farm/services/push_notification_service.dart';
+import 'package:smart_farm/services/auth_service.dart';
+import 'package:smart_farm/services/cdn_image_service.dart';
 import 'package:smart_farm/widgets/fast_page_route.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Memory optimization: Clamp image cache limits to prevent Out-Of-Memory (OOM) on budget devices (2GB-3GB RAM)
+  PaintingBinding.instance.imageCache.maximumSize = 100;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 40 * 1024 * 1024; // 40 MB max
+
+  // Universal UI Safety: Graceful error fallback prevents crash/red screen on unusual display sizes
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Material(
+      color: Colors.transparent,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(Icons.eco_rounded, color: Color(0xFF8B9467), size: 36),
+              SizedBox(height: 8),
+              Text(
+                'Krushi Mithra is loading smoothly...',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  };
   
   await Firebase.initializeApp(
     options: const FirebaseOptions(
@@ -34,7 +64,11 @@ void main() async {
     ),
   );
   
+  await AuthService.getUserName();
+  await TranslationService.init();
   await PushNotificationService().initialize();
+  CdnImageService.instance.initialize();
+  await WeatherService.initCache();
   
   runApp(
     MultiProvider(
@@ -53,27 +87,31 @@ class SmartFarmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<ThemeService>(context);
-    return MaterialApp(
-      title: 'Krushi Mithra',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: themeService.themeMode,
-      builder: (context, child) {
-        // Globally reduce text scale so fonts fit smaller screens well
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: const TextScaler.linear(0.95),
-          ),
-          child: child!,
+    return ValueListenableBuilder<String>(
+      valueListenable: TranslationService.currentLanguage,
+      builder: (context, currentLanguage, _) {
+        return MaterialApp(
+          key: ValueKey('smart_farm_$currentLanguage'),
+          title: 'Krushi Mithra',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeService.themeMode,
+          builder: (context, child) {
+            // Globally reduce text scale so fonts fit smaller screens well
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(0.95),
+              ),
+              child: child!,
+            );
+          },
+          home: const AuthGate(),
         );
       },
-      home: const AuthGate(),
     );
   }
 }
-
-
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -86,10 +124,23 @@ class AuthGate extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: Center(child: FarmLoader(size: 80, color: Color(0xFF8B9467))));
         }
-        if (snapshot.hasData) {
-          return const MainScreen(); // Logged in
+        if (snapshot.hasData && snapshot.data != null) {
+          return const MainScreen(); // Logged in via Firebase
         }
-        return const GetStartedScreen(); // Not logged in
+        
+        // Check persistent local session from SharedPreferences
+        return FutureBuilder<bool>(
+          future: AuthService.isLoggedIn(),
+          builder: (context, sessionSnapshot) {
+            if (sessionSnapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(body: Center(child: FarmLoader(size: 80, color: Color(0xFF8B9467))));
+            }
+            if (sessionSnapshot.data == true) {
+              return const MainScreen(); // Logged in via persistent session
+            }
+            return const GetStartedScreen(); // Not logged in
+          },
+        );
       },
     );
   }
@@ -117,25 +168,6 @@ class _MainScreenState extends State<MainScreen> {
       const ShopScreen(),
       const ProfileScreen(),
     ];
-  }
-
-  Widget _buildTab(int index) {
-    switch (index) {
-      case 0:
-        return const HomeScreen();
-      case 1:
-        return const WeatherScreen();
-      case 2:
-        return const ScannerScreen();
-      case 3:
-        return const SoilMoisturePredictorScreen();
-      case 4:
-        return const ShopScreen();
-      case 5:
-        return const ProfileScreen();
-      default:
-        return const SizedBox.shrink();
-    }
   }
 
   @override
@@ -191,7 +223,7 @@ class _MainScreenState extends State<MainScreen> {
                     children: [
                       _NavBarItem(
                         icon: Icons.shower,
-                        label: 'Predict',
+                        label: TranslationService.translate('predict'),
                         isSelected: _selectedIndex == 3,
                         onTap: () => setState(() => _selectedIndex = 3),
                       ),
@@ -305,7 +337,7 @@ class _NavBarScanItem extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              TranslationService.translate('scan') ?? 'Scan',
+              TranslationService.translate('scan'),
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,

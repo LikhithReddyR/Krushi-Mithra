@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:smart_farm/screens/cart_screen.dart';
 import 'package:smart_farm/screens/shop_screen.dart'; // for Product
 import 'package:smart_farm/services/cart_service.dart';
+import 'package:smart_farm/services/translation_service.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
@@ -30,7 +31,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           icon: Icon(Icons.arrow_back, color: primaryColor),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Product', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
+        title: Text(TranslationService.translate('product_title'), style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             icon: Icon(
@@ -68,10 +69,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ElevatedButton.icon(
                 onPressed: () {
                   CartService.instance.addMultipleToCart(widget.product, quantity);
+                  final transName = TranslationService.translateProductName(widget.product.name);
+                  final addedMsg = TranslationService.translate('added_to_cart');
                   ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Added $quantity x ${widget.product.name} to cart', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      content: Text('$quantity x $transName $addedMsg', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                       backgroundColor: primaryColor,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -92,7 +95,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 ),
                 icon: const Icon(Icons.shopping_cart_outlined, color: Colors.white),
-                label: const Text('Add To Cart', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                label: Text(TranslationService.translate('add_to_cart'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
               ),
             ],
           ),
@@ -148,7 +151,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.product.name,
+                    TranslationService.translateProductName(widget.product.name),
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryColor),
                   ),
                   const SizedBox(height: 12),
@@ -183,7 +186,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    widget.product.description.isEmpty ? 'This is a more detailed description of the product. you can write here more about the product. this is lengthy description.' : widget.product.description,
+                    TranslationService.translateDescription(
+                      widget.product.name,
+                      widget.product.description.isEmpty
+                          ? 'This is a high quality agricultural formulation for enhanced crop performance.'
+                          : widget.product.description,
+                    ),
                     style: TextStyle(fontSize: 14, color: Theme.of(context).textTheme.bodyMedium?.color, height: 1.5),
                   ),
                   const SizedBox(height: 24),
@@ -191,25 +199,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   // Sizes / Attributes
                   Row(
                     children: [
-                      Text('Brand: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
+                      Text('${TranslationService.translate('brand_label')}: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
                       const SizedBox(width: 12),
-                      _buildChip(context, widget.product.brand),
+                      _buildChip(context, TranslationService.translateBrand(widget.product.brand)),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Text('Crops: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
+                      Text('${TranslationService.translate('suitable_for_label')}: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
                       const SizedBox(width: 12),
-                      _buildChip(context, widget.product.suitableCrops),
+                      _buildChip(context, TranslationService.translateSuitableCrops(widget.product.suitableCrops)),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Text('Size: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
+                      Text('${TranslationService.translate('quantity_label')}: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
                       const SizedBox(width: 22),
-                      _buildChip(context, widget.product.quantity),
+                      _buildChip(context, TranslationService.translateQuantity(widget.product.quantity)),
                     ],
                   ),
                 ],

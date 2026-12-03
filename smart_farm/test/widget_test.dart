@@ -5,16 +5,18 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:smart_farm/main.dart';
+import 'package:smart_farm/screens/get_started_screen.dart';
 
 void main() {
-  testWidgets('App starts and shows SmartFarm title', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const SmartFarmApp());
+  testWidgets('GetStartedScreen renders Krushi Mithra branding', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: GetStartedScreen(),
+      ),
+    );
 
-    // Verify that the top app bar title is shown.
-    expect(find.text('SmartFarm'), findsWidgets);
+    expect(find.text('KRUSHI MITHRA'), findsOneWidget);
   });
 }

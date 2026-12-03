@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:mailer/mailer.dart';
-import 'package:mailer/smtp_server.dart';
+import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:smart_farm/screens/otp_screen.dart';
-import 'package:smart_farm/screens/signin_screen.dart';
-import 'package:smart_farm/theme/app_theme.dart';
 import 'package:smart_farm/widgets/farm_loader.dart';
 import 'package:smart_farm/widgets/fast_page_route.dart';
 
@@ -48,10 +46,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String _generateOtp() {
     final random = Random();
-    return (1000 + random.nextInt(9000)).toString(); // Generates random 4-digit string
+    return (1000 + random.nextInt(9000)).toString(); // 4-digit OTP code
   }
 
-  Future<void> _sendOtp() async {
+  Future<void> _sendEmailOtp() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -60,45 +58,57 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final recipientEmail = _emailController.text.trim();
     final otp = _generateOtp();
-    
-    // User credentials (temporarily hardcoded for prototype testing)
-    final String username = 'likhithreddyr13122005@gmail.com';
-    final String password = 'hkgn tyse obzd owud'.replaceAll(' ', '');
 
-    final smtpServer = gmail(username, password);
-
-    final message = Message()
-      ..from = Address(username, 'Krushi Mithra')
-      ..recipients.add(recipientEmail)
-      ..subject = 'Your Krushi Mithra Login OTP'
-      ..html = """
-        <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
-          <h2 style="color: #1E3A2B;">Welcome to Krushi Mithra!</h2>
-          <p>Please use the following 4-digit code to log into your account:</p>
-          <div style="background-color: #F3F6F3; padding: 15px; border-radius: 8px; display: inline-block;">
-            <h1 style="margin: 0; color: #8B9467; letter-spacing: 5px;">$otp</h1>
-          </div>
-          <p>If you did not request this, please ignore this email.</p>
-        </div>
-      """;
+    final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
+    final payload = {
+      'service_id': 'service_g4d3w1k',
+      'template_id': 'template_r0maln8',
+      'user_id': 'wMXjrpZbN63JPeO6Z',
+      'template_params': {
+        'to_email': recipientEmail,
+        'email': recipientEmail,
+        'user_email': recipientEmail,
+        'recipient': recipientEmail,
+        'to': recipientEmail,
+        'from_name': 'Krushi Mithra Support',
+        'subject': 'Your Krushi Mithra OTP Verification Code: $otp',
+        'app_name': 'Krushi Mithra',
+        'otp_code': otp,
+        'message': 'Your Krushi Mithra verification code is $otp. Valid for 10 minutes. Please do not share this OTP with anyone.',
+        'year': DateTime.now().year.toString(),
+        'time': DateTime.now().toLocal().toString().substring(0, 19),
+      },
+    };
 
     try {
-      await send(message, smtpServer);
-      
-      if (!mounted) return;
-      
-      _showMessage('OTP Sent carefully to $recipientEmail! Check your inbox.');
-      
-      Navigator.of(context).push(
-        FastPageRoute(
-          page: OtpScreen(email: recipientEmail, generatedOtp: otp),
-        ),
+      final response = await http.post(
+        url,
+        headers: {
+          'origin': 'http://localhost',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode(payload),
       );
-    } on MailerException catch (e) {
-      print('Message not sent. \n${e.toString()}');
-      _showMessage('Failed to send OTP. Please try again later.', isError: true);
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        _showMessage('OTP sent to $recipientEmail! Check your Inbox or Spam folder.');
+        Navigator.of(context).push(
+          FastPageRoute(
+            page: OtpScreen(
+              email: recipientEmail,
+              generatedOtp: otp,
+            ),
+          ),
+        );
+      } else {
+        _showMessage('Failed to send email (${response.body}). Please check email and try again.', isError: true);
+      }
     } catch (e) {
-      _showMessage('An unexpected error occurred.', isError: true);
+      if (mounted) {
+        _showMessage('Network error occurred: ${e.toString()}', isError: true);
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -111,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor, // Dynamic background
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 48),
@@ -129,11 +139,11 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Manage your farm with one tap.\nEnter your email to receive a login code.',
+                'Manage your farm with one tap.\nEnter your email to receive an instant OTP verification code.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7), fontSize: 16, height: 1.4),
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 36),
               Form(
                 key: _formKey,
                 child: Column(
@@ -143,7 +153,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email, color: Theme.of(context).primaryColor),
+                        hintText: 'Enter your email address',
+                        prefixIcon: Icon(Icons.email_outlined, color: Theme.of(context).primaryColor),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -151,10 +162,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       textInputAction: TextInputAction.send,
-                      onFieldSubmitted: (_) => _sendOtp(),
+                      onFieldSubmitted: (_) => _sendEmailOtp(),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
+                          return 'Please enter your email address';
                         }
                         if (!value.contains('@')) {
                           return 'Please enter a valid email address';
@@ -162,12 +173,33 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).primaryColor.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Theme.of(context).primaryColor.withOpacity(0.2)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, size: 18, color: Theme.of(context).primaryColor),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'A 4-digit verification code will be sent to your email. Check your Inbox or Spam folder.',
+                              style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.85), height: 1.3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _isSubmitting ? null : _sendOtp,
+                        onPressed: _isSubmitting ? null : _sendEmailOtp,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Theme.of(context).primaryColor,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -179,17 +211,28 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Already have an account?', style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color)),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(context).push(FastPageRoute(page: const SignInScreen()));
-                          },
-                          child: Text('Sign In', style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).primaryColor)),
-                        ),
-                      ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).primaryColor.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Theme.of(context).primaryColor.withOpacity(0.15)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.shield_outlined, size: 20, color: Theme.of(context).primaryColor),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Passwordless Entry • 100% OTP Login',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).primaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -201,3 +244,5 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
+

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'machinery_booking_screen.dart';
+import 'krishi_yard_categories_screen.dart';
+import 'package:smart_farm/widgets/fast_page_route.dart';
 
 class MachineryScreen extends StatelessWidget {
   const MachineryScreen({super.key});
@@ -61,7 +63,96 @@ class MachineryScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          // Kṛṣi Yard Machinery Rental Banner
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFF5A623).withOpacity(0.3)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5A623),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.precision_manufacturing,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Kṛṣi Yard Heavy Machinery',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF9A3412),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Tractors, Boom Lifts, Rollers & Mixers with Day/Week rates',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF7C2D12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      FastPageRoute(page: const KrishiYardCategoriesScreen()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF5A623),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Explore', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        SizedBox(width: 2),
+                        Icon(Icons.arrow_forward, size: 14),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
@@ -136,26 +227,32 @@ class _MachineryCard extends StatelessWidget {
                             foregroundColor: primaryGreen,
                             side: BorderSide(color: primaryGreen),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                           ),
                           onPressed: onCall,
-                          icon: const Icon(Icons.call, size: 16),
-                          label: const Text('Call', style: TextStyle(fontWeight: FontWeight.bold)),
+                          icon: const Icon(Icons.call, size: 15),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Call', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: primaryGreen,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                             elevation: 0,
                           ),
                           onPressed: onBook,
-                          icon: const Icon(Icons.calendar_today, size: 16),
-                          label: const Text('Book', style: TextStyle(fontWeight: FontWeight.bold)),
+                          icon: const Icon(Icons.calendar_today, size: 15),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Book', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
                         ),
                       ),
                     ],

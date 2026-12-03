@@ -40,7 +40,14 @@ class _SeedsScreenState extends State<SeedsScreen> {
       } else {
         if (mounted) {
           setState(() {
-            _products = snapshot.docs.map((doc) => Product.fromMap(doc.data(), doc.id)).toList();
+            _products = snapshot.docs.map((doc) {
+              var data = doc.data();
+              String currentImg = data['image']?.toString() ?? '';
+              if (currentImg.isEmpty || currentImg.contains('logo_round') || currentImg.endsWith('_seeds.png') || !currentImg.contains('/seeds/')) {
+                data['image'] = _resolveRealSeedImage(data['name'].toString(), currentImg);
+              }
+              return Product.fromMap(data, doc.id);
+            }).toList();
             _isLoading = false;
           });
         }
@@ -53,12 +60,44 @@ class _SeedsScreenState extends State<SeedsScreen> {
     }
   }
 
+  static String _resolveRealSeedImage(String name, [String? currentImg]) {
+    final n = name.toLowerCase();
+    if (n.contains('tomato')) return 'assets/images/seeds/tomato_seeds.jpg';
+    if (n.contains('chilli') || n.contains('chili')) return 'assets/images/seeds/chilli_seeds.jpg';
+    if (n.contains('paddy') || n.contains('rice')) return 'assets/images/seeds/paddy_seeds.jpg';
+    if (n.contains('wheat')) return 'assets/images/seeds/wheat_seeds.jpg';
+    if (n.contains('maize') || n.contains('corn')) return 'assets/images/seeds/maize_seeds.jpg';
+    if (n.contains('brinjal') || n.contains('eggplant')) return 'assets/images/seeds/brinjal_seeds.jpg';
+    if (n.contains('okra') || n.contains('bhindi') || n.contains('ladyfinger')) return 'assets/images/seeds/okra_seeds.jpg';
+    if (n.contains('onion')) return 'assets/images/seeds/onion_seeds.jpg';
+    if (n.contains('carrot')) return 'assets/images/seeds/carrot_seeds.jpg';
+    if (n.contains('radish')) return 'assets/images/seeds/radish_seeds.jpg';
+    if (n.contains('cauliflower')) return 'assets/images/seeds/cauliflower_seeds.jpg';
+    if (n.contains('cabbage')) return 'assets/images/seeds/cabbage_seeds.jpg';
+    if (n.contains('cucumber')) return 'assets/images/seeds/cucumber_seeds.jpg';
+    if (n.contains('bitter')) return 'assets/images/seeds/bitter_gourd_seeds.jpg';
+    if (n.contains('bottle')) return 'assets/images/seeds/bottle_gourd_seeds.jpg';
+    if (n.contains('pumpkin')) return 'assets/images/seeds/pumpkin_seeds.jpg';
+    if (n.contains('watermelon')) return 'assets/images/seeds/watermelon_seeds.jpg';
+    if (n.contains('muskmelon') || n.contains('melon')) return 'assets/images/seeds/muskmelon_seeds.jpg';
+    if (n.contains('spinach') || n.contains('palak')) return 'assets/images/seeds/spinach_seeds.jpg';
+    if (n.contains('coriander')) return 'assets/images/seeds/coriander_seeds.jpg';
+    if (n.contains('mustard')) return 'assets/images/seeds/mustard_seeds.jpg';
+    if (n.contains('sunflower')) return 'assets/images/seeds/sunflower_seeds.jpg';
+    if (n.contains('cotton')) return 'assets/images/seeds/cotton_seeds.jpg';
+    if (n.contains('groundnut') || n.contains('peanut')) return 'assets/images/seeds/groundnut_seeds.jpg';
+    if (n.contains('soybean') || n.contains('soya')) return 'assets/images/seeds/soybean_seeds.jpg';
+    return (currentImg != null && currentImg.isNotEmpty && !currentImg.contains('logo_round'))
+        ? currentImg
+        : 'assets/images/seeds/tomato_seeds.jpg';
+  }
+
   Future<void> _seedDatabase() async {
     List<Product> initialProducts = [
       Product(
         name: 'Arka Rakshak Tomato F1',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/tomato_seeds.jpg',
         currentPrice: 85.0,
         originalPrice: 120.0,
         discountPercent: 29,
@@ -71,7 +110,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Tejaswini Chilli Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/chilli_seeds.jpg',
         currentPrice: 95.0,
         originalPrice: 150.0,
         discountPercent: 36,
@@ -84,7 +123,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'BPT 5204 Paddy Seeds',
         category: 'Cereal',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/paddy_seeds.jpg',
         currentPrice: 1250.0,
         originalPrice: 1400.0,
         discountPercent: 10,
@@ -97,7 +136,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'HD 2967 Wheat Seeds',
         category: 'Cereal',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/wheat_seeds.jpg',
         currentPrice: 1100.0,
         originalPrice: 1300.0,
         discountPercent: 15,
@@ -110,7 +149,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Dekalb 9108 Maize Seeds',
         category: 'Cereal',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/maize_seeds.jpg',
         currentPrice: 650.0,
         originalPrice: 750.0,
         discountPercent: 13,
@@ -123,7 +162,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Arka Neelkanth Brinjal Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/brinjal_seeds.jpg',
         currentPrice: 45.0,
         originalPrice: 60.0,
         discountPercent: 25,
@@ -136,7 +175,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Arka Anamika Okra Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/okra_seeds.jpg',
         currentPrice: 55.0,
         originalPrice: 80.0,
         discountPercent: 31,
@@ -149,7 +188,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Bhima Super Onion Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/onion_seeds.jpg',
         currentPrice: 450.0,
         originalPrice: 600.0,
         discountPercent: 25,
@@ -162,7 +201,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Nantes Carrot Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/carrot_seeds.jpg',
         currentPrice: 75.0,
         originalPrice: 100.0,
         discountPercent: 25,
@@ -175,7 +214,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Pusa Chetki Radish Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/radish_seeds.jpg',
         currentPrice: 40.0,
         originalPrice: 55.0,
         discountPercent: 27,
@@ -188,7 +227,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Pusa Katki Cauliflower Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/cauliflower_seeds.jpg',
         currentPrice: 120.0,
         originalPrice: 180.0,
         discountPercent: 33,
@@ -201,7 +240,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Golden Acre Cabbage Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/cabbage_seeds.jpg',
         currentPrice: 90.0,
         originalPrice: 130.0,
         discountPercent: 30,
@@ -214,7 +253,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Poinsette Cucumber Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/cucumber_seeds.jpg',
         currentPrice: 60.0,
         originalPrice: 85.0,
         discountPercent: 29,
@@ -227,7 +266,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Pusa Do Mausami Bitter Gourd',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/bitter_gourd_seeds.jpg',
         currentPrice: 50.0,
         originalPrice: 70.0,
         discountPercent: 28,
@@ -240,7 +279,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Pusa Naveen Bottle Gourd',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/bottle_gourd_seeds.jpg',
         currentPrice: 40.0,
         originalPrice: 60.0,
         discountPercent: 33,
@@ -253,7 +292,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Arka Suryamukhi Pumpkin Seeds',
         category: 'Vegetable',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/pumpkin_seeds.jpg',
         currentPrice: 65.0,
         originalPrice: 90.0,
         discountPercent: 27,
@@ -266,7 +305,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Arka Manik Watermelon Seeds',
         category: 'Fruit',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/watermelon_seeds.jpg',
         currentPrice: 110.0,
         originalPrice: 160.0,
         discountPercent: 31,
@@ -279,7 +318,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Arka Jeet Muskmelon Seeds',
         category: 'Fruit',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/muskmelon_seeds.jpg',
         currentPrice: 95.0,
         originalPrice: 140.0,
         discountPercent: 32,
@@ -292,7 +331,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'All Green Spinach Seeds',
         category: 'Leafy',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/spinach_seeds.jpg',
         currentPrice: 35.0,
         originalPrice: 50.0,
         discountPercent: 30,
@@ -305,7 +344,7 @@ class _SeedsScreenState extends State<SeedsScreen> {
       Product(
         name: 'Pant Haritma Coriander',
         category: 'Spices',
-        image: 'assets/images/logo_round.png',
+        image: 'assets/images/seeds/coriander_seeds.jpg',
         currentPrice: 45.0,
         originalPrice: 65.0,
         discountPercent: 30,
@@ -457,18 +496,18 @@ class _SeedsScreenState extends State<SeedsScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    product.name,
+                    TranslationService.translateProductName(product.name),
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Theme.of(themeContext).textTheme.bodyLarge?.color),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${product.brand} • ${product.quantity}',
+                    '${TranslationService.translateBrand(product.brand)} • ${TranslationService.translateQuantity(product.quantity)}',
                     style: TextStyle(fontSize: 10, color: isDark ? Colors.white60 : Colors.black54),
                   ),
                   Text(
-                    product.category,
+                    TranslationService.translateCategory(product.category),
                     style: TextStyle(fontSize: 10, color: isDark ? Theme.of(themeContext).primaryColor : Colors.green),
                   ),
                   const SizedBox(height: 8),
@@ -486,16 +525,18 @@ class _SeedsScreenState extends State<SeedsScreen> {
                       InkWell(
                         onTap: () {
                           CartService.instance.addToCart(product);
+                          final transName = TranslationService.translateProductName(product.name);
+                          final addedMsg = TranslationService.translate('added_to_cart');
                           ScaffoldMessenger.of(themeContext).hideCurrentSnackBar();
                           ScaffoldMessenger.of(themeContext).showSnackBar(
                             SnackBar(
-                              content: Text('${product.name} added to cart', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                              content: Text('$transName $addedMsg', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                               backgroundColor: Theme.of(themeContext).primaryColor,
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               duration: const Duration(seconds: 2),
                               action: SnackBarAction(
-                                label: 'VIEW',
+                                label: TranslationService.isKannada() ? 'ನೋಡಿ' : 'VIEW',
                                 textColor: Colors.white,
                                 onPressed: () {
                                   Navigator.push(themeContext, MaterialPageRoute(builder: (_) => const CartScreen()));

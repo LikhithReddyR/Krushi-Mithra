@@ -26,8 +26,8 @@ class _SellScreenState extends State<SellScreen> {
   Future<void> _loadTopCrops() async {
     setState(() => _isLoading = true);
 
-    // Fetch top crops from live market data
-    final results = await _mandiService.fetchMarketPrices(limit: 20);
+    // Fetch top crops from live Karnataka APMC market data
+    final results = await _mandiService.fetchAllKarnatakaMandiPrices();
     
     if (results.isNotEmpty) {
       // De-duplicate by commodity, keeping the entry with the highest modal price
@@ -485,7 +485,24 @@ class _SellScreenState extends State<SellScreen> {
                         onPressed: () {
                           _mandiService.saveRate(rawData);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text("Saved ${rawData['commodity']} rate!")),
+                            SnackBar(
+                              backgroundColor: const Color(0xFF1E293B),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              content: Row(
+                                children: [
+                                  const Icon(Icons.bookmark_added, color: Color(0xFF22C55E), size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      "Saved ${rawData['commodity']} rate to Watchlist!",
+                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
                           );
                         },
                         tooltip: "Save Rate",

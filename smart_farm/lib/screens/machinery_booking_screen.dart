@@ -103,8 +103,18 @@ class _MachineryBookingScreenState extends State<MachineryBookingScreen> {
                   children: [
                     Icon(Icons.agriculture, color: primaryGreen),
                     const SizedBox(width: 10),
-                    Text('${TranslationService.translate('booking')}: ${widget.machineName}',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Theme.of(context).primaryColor : const Color(0xFF1B5E20), fontSize: 15)),
+                    Expanded(
+                      child: Text(
+                        '${TranslationService.translate('booking')}: ${widget.machineName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Theme.of(context).primaryColor : const Color(0xFF1B5E20),
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -251,11 +261,12 @@ class _BookingConfirmationScreen extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
                 // Success animation
                 Container(
                   width: 110,
@@ -338,8 +349,9 @@ class _BookingConfirmationScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _row(BuildContext context, IconData icon, String label, String value) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -350,7 +362,14 @@ class _BookingConfirmationScreen extends StatelessWidget {
         const SizedBox(width: 10),
         Text('$label:', style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color, fontSize: 13)),
         const SizedBox(width: 8),
-        Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Theme.of(context).textTheme.bodyLarge?.color)),
+        Expanded(
+          child: Text(
+            value,
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Theme.of(context).textTheme.bodyLarge?.color),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

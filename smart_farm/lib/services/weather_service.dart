@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class WeatherData {
   final double temperature;
@@ -29,6 +30,39 @@ class WeatherData {
     required this.cityName,
     required this.forecast,
   });
+
+  Map<String, dynamic> toJson() => {
+        'temperature': temperature,
+        'feelsLike': feelsLike,
+        'humidity': humidity,
+        'windSpeed': windSpeed,
+        'uvIndex': uvIndex,
+        'rainfall': rainfall,
+        'soilMoisturePct': soilMoisturePct,
+        'weatherCode': weatherCode,
+        'condition': condition,
+        'cityName': cityName,
+        'forecast': forecast.map((f) => f.toJson()).toList(),
+      };
+
+  factory WeatherData.fromJson(Map<String, dynamic> json) {
+    return WeatherData(
+      temperature: (json['temperature'] as num?)?.toDouble() ?? 28.0,
+      feelsLike: (json['feelsLike'] as num?)?.toDouble() ?? 29.0,
+      humidity: (json['humidity'] as num?)?.toDouble() ?? 60.0,
+      windSpeed: (json['windSpeed'] as num?)?.toDouble() ?? 12.0,
+      uvIndex: (json['uvIndex'] as num?)?.toDouble() ?? 5.0,
+      rainfall: (json['rainfall'] as num?)?.toDouble() ?? 0.0,
+      soilMoisturePct: (json['soilMoisturePct'] as num?)?.toDouble() ?? 50.0,
+      weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
+      condition: json['condition'] as String? ?? 'Clear Sky',
+      cityName: json['cityName'] as String? ?? 'My Farm',
+      forecast: (json['forecast'] as List?)
+              ?.map((item) => DailyForecast.fromJson(item as Map<String, dynamic>))
+              .toList() ??
+          [],
+    );
+  }
 }
 
 class DailyForecast {
@@ -47,9 +81,32 @@ class DailyForecast {
     required this.rainfall,
     required this.condition,
   });
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        'weatherCode': weatherCode,
+        'maxTemp': maxTemp,
+        'minTemp': minTemp,
+        'rainfall': rainfall,
+        'condition': condition,
+      };
+
+  factory DailyForecast.fromJson(Map<String, dynamic> json) {
+    return DailyForecast(
+      day: json['day'] as String? ?? 'Tomorrow',
+      weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
+      maxTemp: (json['maxTemp'] as num?)?.toDouble() ?? 30.0,
+      minTemp: (json['minTemp'] as num?)?.toDouble() ?? 20.0,
+      rainfall: (json['rainfall'] as num?)?.toDouble() ?? 0.0,
+      condition: json['condition'] as String? ?? 'Clear Sky',
+    );
+  }
 }
 
 class WeatherService extends ChangeNotifier {
+  static const String _cacheKey = 'krushi_cached_weather_data_v1';
+  static WeatherData? _initialCachedData;
+
   WeatherData? _weatherData;
   bool _isLoading = false;
   String? _error;
@@ -58,23 +115,70 @@ class WeatherService extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  /// Call once during app startup to warm up cache instantly (0ms cold start)
+  static Future<void> initCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        _initialCachedData = WeatherData.fromJson(decoded);
+      }
+    } catch (e) {
+      debugPrint('⚠️ WeatherService: Error loading cached weather: $e');
+    }
+  }
+
   WeatherService() {
+    if (_initialCachedData != null) {
+      _weatherData = _initialCachedData;
+      _isLoading = false;
+    } else {
+      _loadFromCache();
+    }
+    // Background stale-while-revalidate update
     fetchWeather();
   }
 
+  Future<void> _loadFromCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw != null && raw.isNotEmpty && _weatherData == null) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        _weatherData = WeatherData.fromJson(decoded);
+        _isLoading = false;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveToCache(WeatherData data) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cacheKey, jsonEncode(data.toJson()));
+    } catch (e) {
+      debugPrint('⚠️ WeatherService: Error saving weather to cache: $e');
+    }
+  }
+
   Future<void> fetchWeather() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+    // Only show full loading spinner if we don't have cached data to show yet
+    if (_weatherData == null) {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+    } else {
+      _isLoading = true;
+      // Do not clear _weatherData! Keep existing data visible to avoid flicker
+      notifyListeners();
+    }
 
     try {
-      // 1. Get location
+      // 1. Get location quickly (last known first, or fallback)
       final position = await _determinePosition();
 
-      // 2. Reverse geocode to get city name
-      final cityName = await _getCityName(position.latitude, position.longitude);
-
-      // 3. Fetch weather from Open-Meteo (free, no API key needed)
+      // 2. Fetch weather from Open-Meteo & reverse geocode concurrently in parallel
       final url = Uri.parse(
         'https://api.open-meteo.com/v1/forecast'
         '?latitude=${position.latitude}'
@@ -88,7 +192,14 @@ class WeatherService extends ChangeNotifier {
         '&forecast_days=6',
       );
 
-      final response = await http.get(url).timeout(const Duration(seconds: 10));
+      final results = await Future.wait([
+        http.get(url).timeout(const Duration(seconds: 8)),
+        _getCityName(position.latitude, position.longitude),
+      ]);
+
+      final response = results[0] as http.Response;
+      final cityName = results[1] as String;
+
       if (response.statusCode != 200) {
         throw Exception('Weather fetch failed (${response.statusCode})');
       }
@@ -137,7 +248,7 @@ class WeatherService extends ChangeNotifier {
       final double soilVWC = (current['soil_moisture_0_to_7cm'] as num?)?.toDouble() ?? 0.2;
       double soilPct = (soilVWC / 0.5) * 100;
       soilPct = soilPct.clamp(0, 100);
-      
+
       _weatherData = WeatherData(
         temperature: (current['temperature_2m'] as num).toDouble(),
         feelsLike: (current['apparent_temperature'] as num).toDouble(),
@@ -153,7 +264,11 @@ class WeatherService extends ChangeNotifier {
       );
 
       _isLoading = false;
+      _error = null;
       notifyListeners();
+
+      // Persist to local cache so next app launch displays instantly without buffering
+      _saveToCache(_weatherData!);
 
     } catch (e) {
       _error = e.toString();
@@ -163,23 +278,54 @@ class WeatherService extends ChangeNotifier {
   }
 
   Future<Position> _determinePosition() async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      throw Exception('Location services are disabled.');
-    }
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        throw Exception('Location permission denied.');
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        return _fallbackPosition();
       }
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          return _fallbackPosition();
+        }
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return _fallbackPosition();
+      }
+
+      // Fast path: Try instant last-known position (<10ms)
+      try {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) {
+          return lastKnown;
+        }
+      } catch (_) {}
+
+      // Slow path: Get fresh position with a strict 4-second timeout
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
+      ).timeout(const Duration(seconds: 4));
+    } catch (_) {
+      return _fallbackPosition();
     }
-    if (permission == LocationPermission.deniedForever) {
-      throw Exception('Location permission permanently denied. Please enable it in Settings.');
-    }
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
-    ).timeout(const Duration(seconds: 10));
+  }
+
+  /// Sensible default agricultural coordinates for Karnataka (Hub / Central)
+  Position _fallbackPosition() {
+    return Position(
+      latitude: 12.9716,
+      longitude: 77.5946,
+      timestamp: DateTime.now(),
+      accuracy: 100.0,
+      altitude: 920.0,
+      altitudeAccuracy: 10.0,
+      heading: 0.0,
+      headingAccuracy: 0.0,
+      speed: 0.0,
+      speedAccuracy: 0.0,
+    );
   }
 
   Future<String> _getCityName(double lat, double lon) async {

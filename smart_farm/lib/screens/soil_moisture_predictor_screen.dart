@@ -9,7 +9,9 @@ import 'dart:convert';
 import 'package:smart_farm/services/ai_scanner_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'package:smart_farm/services/auth_service.dart';
 
 class SoilMoisturePredictorScreen extends StatefulWidget {
   const SoilMoisturePredictorScreen({super.key});
@@ -47,7 +49,7 @@ class _SoilMoisturePredictorScreenState extends State<SoilMoisturePredictorScree
 
   Future<void> _pickImage() async {
     try {
-      final image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 1080);
+      final image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 600, maxHeight: 600);
       if (image != null) {
         setState(() {
           _pickedImage = image;
@@ -60,7 +62,7 @@ class _SoilMoisturePredictorScreenState extends State<SoilMoisturePredictorScree
 
   Future<void> _captureImage() async {
     try {
-      final image = await _picker.pickImage(source: ImageSource.camera, imageQuality: 70, maxWidth: 1080);
+      final image = await _picker.pickImage(source: ImageSource.camera, imageQuality: 60, maxWidth: 600, maxHeight: 600);
       if (image != null) {
         setState(() {
           _pickedImage = image;
@@ -204,17 +206,24 @@ class _SoilMoisturePredictorScreenState extends State<SoilMoisturePredictorScree
   }
 
   Future<void> _savePrediction() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-
     try {
       final scanId = const Uuid().v4();
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('scans')
-          .doc(scanId)
-          .set({
+      final now = DateTime.now();
+      String uid = (await AuthService.getUserId()) ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+
+      if (uid.isEmpty) {
+        final email = await AuthService.getUserEmail();
+        if (email != null && email.isNotEmpty) {
+          try {
+            final query = await FirebaseFirestore.instance.collection('users').where('email', isEqualTo: email.trim()).limit(1).get();
+            if (query.docs.isNotEmpty) {
+              uid = query.docs.first.id;
+            }
+          } catch (_) {}
+        }
+      }
+
+      final scanData = {
         'id': scanId,
         'type': 'soil_moisture',
         'temperature': double.tryParse(_temperatureController.text) ?? 0.0,
@@ -226,9 +235,44 @@ class _SoilMoisturePredictorScreenState extends State<SoilMoisturePredictorScree
         'recommendation': _recommendation,
         'aiInsight': _aiInsight,
         'imagePath': _pickedImage?.path,
-        'timestamp': DateTime.now(),
+        'timestamp': now.toIso8601String(),
         'source': 'mobile',
-      });
+      };
+
+      // 1. Save to local device scan cache
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final rawList = prefs.getStringList('local_scans_cache') ?? [];
+        rawList.insert(0, json.encode(scanData));
+        if (rawList.length > 50) rawList.removeLast();
+        await prefs.setStringList('local_scans_cache', rawList);
+      } catch (e) {
+        debugPrint('Failed to save soil scan to local cache: $e');
+      }
+
+      // 2. Persist to Firestore under active account
+      if (uid.isNotEmpty) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .collection('scans')
+            .doc(scanId)
+            .set({
+          'id': scanId,
+          'type': 'soil_moisture',
+          'temperature': double.tryParse(_temperatureController.text) ?? 0.0,
+          'humidity': double.tryParse(_humidityController.text) ?? 0.0,
+          'rainfall': double.tryParse(_rainfallController.text) ?? 0.0,
+          'soilType': _soilType,
+          'predictedLabel': _predictedLabel,
+          'predictedPercent': _predictedPercent,
+          'recommendation': _recommendation,
+          'aiInsight': _aiInsight,
+          'imagePath': _pickedImage?.path,
+          'timestamp': now,
+          'source': 'mobile',
+        });
+      }
     } catch (e) {
       debugPrint('Failed to save soil prediction: $e');
     }

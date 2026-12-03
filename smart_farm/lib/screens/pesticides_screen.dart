@@ -17,7 +17,7 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
     Product(
       id: 'p1',
       name: 'Azospirillum Bio-Fertilizer',
-      image: 'assets/images/azospirillum_bio_bottle.png',
+      image: 'assets/images/fertilizers/azospirillum.jpg',
       currentPrice: 250.0,
       originalPrice: 300.0,
       discountPercent: 16,
@@ -43,7 +43,7 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
     Product(
       id: 'p3',
       name: 'Trichoderma Agrilife',
-      image: 'assets/images/trichoderma_agrilife_box.png',
+      image: 'assets/images/fertilizers/trichoderma.jpg',
       currentPrice: 450.0,
       originalPrice: 550.0,
       discountPercent: 18,
@@ -56,7 +56,7 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
     Product(
       id: 'p4',
       name: 'Bio Compost SKV',
-      image: 'assets/images/bio_compost_skv.png',
+      image: 'assets/images/fertilizers/bio_compost.jpg',
       currentPrice: 120.0,
       originalPrice: 150.0,
       discountPercent: 20,
@@ -69,7 +69,7 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
     Product(
       id: 'p5',
       name: 'Azospirillum Natural Fertilizer',
-      image: 'assets/images/azospirillum_fertilizer.png',
+      image: 'assets/images/fertilizers/azospirillum.jpg',
       currentPrice: 320.0,
       originalPrice: 400.0,
       discountPercent: 20,
@@ -82,7 +82,7 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
     Product(
       id: 'p6',
       name: 'Kribhco Zinc Sulphate',
-      image: 'assets/images/kribhco_zinc_sulphate.png',
+      image: 'assets/images/fertilizers/zinc_sulphate.jpg',
       currentPrice: 410.0,
       originalPrice: 500.0,
       discountPercent: 18,
@@ -94,61 +94,34 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
     ),
     Product(
       id: 'p7',
-      name: 'Organic Growth Promoter',
-      image: 'assets/images/logo_round.png',
+      name: 'Organic Farmyard Compost',
+      image: 'assets/images/fertilizers/organic_compost.jpg',
       currentPrice: 180.0,
       originalPrice: 240.0,
       discountPercent: 25,
       likes: 95,
       brand: 'Smart Farm',
-      quantity: '250 ml',
-      description: 'General purpose growth promoter for all plants.',
+      quantity: '5 kg',
+      description: 'Well-decomposed organic manure rich in humic matter and soil carbon.',
       suitableCrops: 'Flowers, Vegetables',
     ),
     Product(
       id: 'p8',
-      name: 'Bio-Nutrient Supplement',
-      image: 'assets/images/logo.png',
+      name: 'NPK Balanced Soluble Fertilizer',
+      image: 'assets/images/fertilizers/npk_fertilizer.jpg',
       currentPrice: 220.0,
       originalPrice: 280.0,
       discountPercent: 21,
       likes: 112,
-      brand: 'AgriCare',
-      quantity: '500 g',
-      description: 'Essential micro-nutrients for better flowering.',
-      suitableCrops: 'Fruit crops',
-    ),
-    Product(
-      id: 'p9',
-      name: 'Soil Health Conditioner',
-      image: 'assets/images/farm_bg.jpg',
-      currentPrice: 550.0,
-      originalPrice: 700.0,
-      discountPercent: 21,
-      likes: 260,
-      brand: 'FieldMaster',
-      quantity: '5 kg',
-      description: 'Restores soil structure and helps in water retention.',
-      suitableCrops: 'Heavy clay soils',
-    ),
-    Product(
-      id: 'p10',
-      name: 'Raitha Bandhu Special Tonic',
-      image: 'assets/images/raitha_bandhu_icon.png',
-      currentPrice: 380.0,
-      originalPrice: 450.0,
-      discountPercent: 15,
-      likes: 89,
-      brand: 'Govt. Approved',
-      quantity: '1 L',
-      description: 'Special formulation for better crop yield in dry lands.',
-      suitableCrops: 'Dry land agriculture',
+      brand: 'Mahadhan',
+      quantity: '1 kg',
+      description: 'Water soluble balanced 19-19-19 foliar and root nutrition spray.',
+      suitableCrops: 'All crops',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ValueListenableBuilder<String>(
       valueListenable: TranslationService.currentLanguage,
       builder: (context, lang, child) {
@@ -184,7 +157,10 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
           Navigator.pop(context);
         },
       ),
-      title: Text('Pesticides', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
+      title: Text(
+        TranslationService.translate('pesticides'),
+        style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold),
+      ),
       actions: [
         Stack(
           alignment: Alignment.center,
@@ -250,23 +226,29 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
                   const SizedBox(height: 10), 
                   Expanded(
                     child: Center(
-                      child: Image.asset(
-                        product.image,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => Icon(Icons.image_not_supported, size: 50, color: isDark ? Colors.white24 : Colors.black12),
-                      ),
+                      child: product.image.startsWith('http')
+                          ? Image.network(
+                              product.image,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) => Icon(Icons.image_not_supported, size: 50, color: isDark ? Colors.white24 : Colors.black12),
+                            )
+                          : Image.asset(
+                              product.image,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) => Icon(Icons.image_not_supported, size: 50, color: isDark ? Colors.white24 : Colors.black12),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    product.name,
+                    TranslationService.translateProductName(product.name),
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white : Colors.black87),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${product.brand} • ${product.quantity}',
+                    '${TranslationService.translateBrand(product.brand)} • ${TranslationService.translateQuantity(product.quantity)}',
                     style: TextStyle(fontSize: 10, color: isDark ? Colors.white60 : Colors.black54),
                   ),
                   const SizedBox(height: 8),
@@ -289,13 +271,15 @@ class _PesticidesScreenState extends State<PesticidesScreen> {
                       InkWell(
                         onTap: () {
                           CartService.instance.addToCart(product);
+                          final transName = TranslationService.translateProductName(product.name);
+                          final addedMsg = TranslationService.translate('added_to_cart');
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('${product.name} ${TranslationService.translate('added_to_cart')}'),
+                              content: Text('$transName $addedMsg'),
                               duration: const Duration(seconds: 1),
                               action: SnackBarAction(
-                                label: 'VIEW',
+                                label: TranslationService.isKannada() ? 'ನೋಡಿ' : 'VIEW',
                                 onPressed: () {
                                   Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
                                 },

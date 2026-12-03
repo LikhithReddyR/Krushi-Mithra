@@ -155,7 +155,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _sendEmailNotification(Map<String, dynamic> orderData) async {
-    // TODO: Replace these with your actual EmailJS credentials
     const serviceId = 'service_b38339x';
     const templateId = 'template_s8h0tgk';
     const userId = 'esDIKQjQ5K05XKr5t';
@@ -170,6 +169,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       productNames.add(item['productName'].toString());
     }
 
+    final orderId = 'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final messageBody = 'Hello ${orderData['customerName']},\n\nYour order $orderId has been placed successfully!\nProducts: ${productNames.join(", ")}\nTotal Quantity: $totalQuantity\nTotal Amount: ₹${orderData['totalAmount']}\nDelivery Address: ${orderData['deliveryAddress']}\n\nThank you for shopping with Krushi Mithra!';
+
     final response = await http.post(
       url,
       headers: {
@@ -181,13 +183,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'template_id': templateId,
         'user_id': userId,
         'template_params': {
-          'to_email': orderData['email'], // Make sure 'To Email' field in EmailJS dashboard is set to {{to_email}}
+          'to_email': orderData['email'],
+          'email': orderData['email'],
+          'user_email': orderData['email'],
+          'recipient': orderData['email'],
+          'to': orderData['email'],
           'user_name': orderData['customerName'],
-          'order_id': 'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+          'order_id': orderId,
           'product_name': productNames.join(', '),
           'quantity': totalQuantity.toString(),
           'price': orderData['totalAmount'].toString(),
           'address': orderData['deliveryAddress'],
+          'otp_code': 'Order Confirmed',
+          'message': messageBody,
         }
       }),
     );

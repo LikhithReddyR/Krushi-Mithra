@@ -20,7 +20,7 @@ class WeatherScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: bgColor,
-          body: svc.isLoading
+          body: (svc.isLoading && w == null)
               ? const Center(child: FarmLoader(size: 80, color: Colors.white))
               : SafeArea(
                   child: SingleChildScrollView(
@@ -38,7 +38,7 @@ class WeatherScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    w?.cityName ?? 'My Farm',
+                                    w?.cityName ?? TranslationService.translate('my_farm'),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 28,

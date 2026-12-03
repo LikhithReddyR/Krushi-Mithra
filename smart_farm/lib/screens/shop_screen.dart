@@ -5,9 +5,9 @@ import 'package:smart_farm/screens/cart_screen.dart';
 import 'package:smart_farm/services/cart_service.dart';
 import 'package:smart_farm/services/translation_service.dart';
 import 'package:smart_farm/screens/seeds_screen.dart';
-import 'package:smart_farm/screens/pesticides_screen.dart';
-import 'package:smart_farm/screens/machinery_screen.dart';
 import 'package:smart_farm/screens/fertilizers_screen.dart';
+import 'package:smart_farm/screens/pesticides_screen.dart';
+import 'package:smart_farm/screens/krishi_yard_categories_screen.dart';
 import 'package:smart_farm/widgets/fast_page_route.dart';
 
 class ShopScreen extends StatefulWidget {
@@ -47,7 +47,16 @@ class _ShopScreenState extends State<ShopScreen> {
                       context,
                     ),
                     _buildCategoryCard(
-                      TranslationService.translate('pesticides_booking'),
+                      TranslationService.translate('fertilizers'),
+                      Icons.compost,
+                      const Color(0xFF2E7D32),
+                      () {
+                        Navigator.push(context, FastPageRoute(page: const FertilizersScreen()));
+                      },
+                      context,
+                    ),
+                    _buildCategoryCard(
+                      TranslationService.translate('pesticides'),
                       Icons.science,
                       const Color(0xFF1E3A2B),
                       () {
@@ -56,11 +65,11 @@ class _ShopScreenState extends State<ShopScreen> {
                       context,
                     ),
                     _buildCategoryCard(
-                      'Machinery Rental',
-                      Icons.construction,
+                      TranslationService.translate('machinery_rental'),
+                      Icons.agriculture,
                       const Color(0xFF1B5E20),
                       () {
-                        Navigator.push(context, FastPageRoute(page: const MachineryScreen()));
+                        Navigator.push(context, FastPageRoute(page: const KrishiYardCategoriesScreen()));
                       },
                       context,
                     ),
@@ -83,7 +92,7 @@ class _ShopScreenState extends State<ShopScreen> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(Theme.of(context).brightness == Brightness.dark ? 0.2 : 0.05),
+              color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.2 : 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -95,7 +104,7 @@ class _ShopScreenState extends State<ShopScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).primaryColor.withOpacity(0.15) : color.withOpacity(0.1),
+                color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).primaryColor.withValues(alpha: 0.15) : color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 48, color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).primaryColor : color),
@@ -124,7 +133,10 @@ class _ShopScreenState extends State<ShopScreen> {
     return AppBar(
       backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       elevation: 0,
-      title: Text('Krushi Angadi', style: TextStyle(color: Theme.of(context).textTheme.titleLarge?.color, fontWeight: FontWeight.bold)),
+      title: Text(
+        TranslationService.translate('krushi_angadi'),
+        style: TextStyle(color: Theme.of(context).textTheme.titleLarge?.color, fontWeight: FontWeight.bold),
+      ),
       actions: [
         IconButton(icon: Icon(Icons.search, color: iconColor), onPressed: () {}),
         IconButton(icon: Icon(Icons.notifications_none, color: iconColor), onPressed: () {
