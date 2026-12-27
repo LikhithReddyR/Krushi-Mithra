@@ -4,8 +4,11 @@
 		{
 			"label": "Run Flutter app",
 			"type": "shell",
-			"command": "flutter run",
-			"args": [],
+			"command": "flutter",
+			"args": [
+				"run",
+				"--dart-define-from-file=secrets.json"
+			],
 			"isBackground": false,
 			"problemMatcher": [
 				"$dart"

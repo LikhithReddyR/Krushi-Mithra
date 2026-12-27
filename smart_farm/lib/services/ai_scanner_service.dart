@@ -13,7 +13,7 @@ class AiScannerService {
 
   AiScannerService() {
     _model = GenerativeModel(
-      model: 'gemini-3.5-flash-lite',
+      model: 'gemini-2.5-flash',
       apiKey: ApiConfig.geminiApiKey,
       generationConfig: GenerationConfig(
         temperature: 0.1,

@@ -17,6 +17,10 @@ functions/serviceAccountKey.json
 scripts/livestock_scraper/serviceAccountKey.json
 test_keys.dart
 imagekit_config.json
+secrets.json
+.env
+.env.*
+!.env.example
 *.apk
 *.log
 *.backup.json

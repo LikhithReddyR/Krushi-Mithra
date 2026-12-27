@@ -49,7 +49,7 @@ IMPORTANT:
 
   void _initModels() {
     _primaryModel = GenerativeModel(
-      model: 'gemini-3.5-flash-lite',
+      model: 'gemini-2.5-flash-lite',
       apiKey: ApiConfig.geminiApiKey,
       systemInstruction: Content.system(_systemInstruction),
       generationConfig: GenerationConfig(temperature: 0.25, maxOutputTokens: 500),
