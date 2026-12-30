@@ -27,6 +27,7 @@ class CropScanResult {
   final String fullDiagnosisText;
   final List<PlantAiPrediction>? topPredictions;
   final int? classIndex;
+  final String? fallbackReason;
 
   const CropScanResult({
     required this.cropName,
@@ -43,7 +44,28 @@ class CropScanResult {
     required this.fullDiagnosisText,
     this.topPredictions,
     this.classIndex,
+    this.fallbackReason,
   });
+
+  CropScanResult copyWith({String? fallbackReason}) {
+    return CropScanResult(
+      cropName: cropName,
+      condition: condition,
+      isHealthy: isHealthy,
+      confidence: confidence,
+      isInModelData: isInModelData,
+      source: source,
+      cause: cause,
+      symptoms: symptoms,
+      organicTreatment: organicTreatment,
+      chemicalTreatment: chemicalTreatment,
+      prevention: prevention,
+      fullDiagnosisText: fullDiagnosisText,
+      topPredictions: topPredictions,
+      classIndex: classIndex,
+      fallbackReason: fallbackReason ?? this.fallbackReason,
+    );
+  }
 
   String get sourceBadgeLabel => source == ScanSource.deepLearningModel
       ? 'PlantAi Deep Learning Model (39 Classes)'

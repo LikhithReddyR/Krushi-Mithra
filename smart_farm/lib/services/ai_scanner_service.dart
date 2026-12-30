@@ -8,25 +8,52 @@ import 'package:smart_farm/services/api_config.dart';
 import 'package:smart_farm/services/crop_ml_service.dart';
 
 class AiScannerService {
-  late final GenerativeModel _model;
+  late final GenerativeModel _primaryModel;
+  late final GenerativeModel _backupModel;
+  late final GenerativeModel _soilModel;
   final CropMlService _cropMlService = CropMlService();
 
   AiScannerService() {
-    _model = GenerativeModel(
-      model: 'gemini-2.5-flash',
+    final jsonConfig = GenerationConfig(
+      temperature: 0.1,
+      maxOutputTokens: 1024,
+      responseMimeType: 'application/json',
+    );
+
+    _primaryModel = GenerativeModel(
+      model: 'gemini-3.5-flash-lite',
+      apiKey: ApiConfig.geminiApiKey,
+      generationConfig: jsonConfig,
+    );
+
+    _backupModel = GenerativeModel(
+      model: 'gemini-3.5-flash',
+      apiKey: ApiConfig.geminiApiKey,
+      generationConfig: jsonConfig,
+    );
+
+    _soilModel = GenerativeModel(
+      model: 'gemini-3.5-flash-lite',
       apiKey: ApiConfig.geminiApiKey,
       generationConfig: GenerationConfig(
         temperature: 0.1,
-        maxOutputTokens: 400,
+        maxOutputTokens: 512,
       ),
     );
   }
 
+  String _detectMimeType(String filePath) {
+    final lower = filePath.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
   /// PlantAi Intelligent Crop Diagnosis Pipeline:
-  /// - Evaluates against the 39 classes of the user's PlantAi model.
-  /// - Background Gating: If non-plant or background, rejects with PlantAi's standard message.
-  /// - Exact agronomic parameters (symptoms, cause, prevention, biological control) from PlantAi.
-  /// - If offline, seamlessly runs the local PlantAi classification pipeline.
+  /// - Evaluates leaf images using Gemini Vision (gemini-3.5-flash-lite primary,
+  ///   gemini-2.5-flash backup) to recognize both in-model and out-of-model diseases.
+  /// - Matches against the 39-class PlantAi knowledge base when applicable.
+  /// - Falls back seamlessly to the local PlantAi TFLite model when offline.
   Future<CropScanResult> scanAndDiagnoseCrop(
     File imageFile, {
     String? selectedCrop,
@@ -34,12 +61,17 @@ class AiScannerService {
   }) async {
     // 1. Explicit offline mode
     if (offlineMode == true || ApiConfig.geminiApiKey.isEmpty) {
-      debugPrint('Running 100% on-device PlantAi Model (Offline Mode)');
-      return await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+      final reason = ApiConfig.geminiApiKey.isEmpty
+          ? 'GEMINI_API_KEY not configured in build'
+          : 'Offline mode enabled';
+      debugPrint('Running 100% on-device PlantAi Model ($reason)');
+      final offlineResult = await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+      return offlineResult.copyWith(fallbackReason: reason);
     }
 
     try {
       final bytes = await imageFile.readAsBytes();
+      final mimeType = _detectMimeType(imageFile.path);
       final langInstruction = TranslationService.translate('ai_language_instruction');
 
       final cropHint = (selectedCrop != null && selectedCrop != 'Auto Detect')
@@ -51,43 +83,64 @@ class AiScannerService {
         'Carefully analyze this leaf image. $cropHint'
         'Step 1: Check if the photo contains a plant leaf. '
         'If it is NOT a plant leaf (e.g. background, car, device, human, blank surface, non-crop object), set "is_plant": false, "crop": "No Plant Detected", "disease": "Invalid Input / Background". '
-        'Step 2: If it IS a plant leaf, identify: '
-        '- crop: Exact plant name (e.g. Apple, Blueberry, Cherry, Corn, Grape, Orange, Peach, Pepper Bell, Potato, Raspberry, Soybean, Squash, Strawberry, Tomato) '
-        '- disease: Exact disease or condition (e.g. Apple scab, Black rot, Early blight, Late blight, Common rust, Powdery mildew, Bacterial spot, healthy, etc.) '
+        'Step 2: If it IS a plant leaf, identify any crop and any disease (even if it is outside common PlantVillage classes): '
+        '- crop: Exact plant name in English (e.g. Apple, Blueberry, Cherry, Corn, Grape, Orange, Peach, Pepper Bell, Potato, Raspberry, Soybean, Squash, Strawberry, Tomato, Rice, Wheat, Cotton, Sugarcane, etc.) '
+        '- disease: Exact disease or condition in English (e.g. Apple scab, Black rot, Early blight, Late blight, Common rust, Powdery mildew, Bacterial spot, Leaf curl virus, Healthy, etc.) '
         '- pathogen: Scientific cause/pathogen '
         '- is_healthy: true if healthy, false otherwise '
-        '- confidence: number between 0.85 and 0.99 '
+        '- confidence: number between 0.75 and 0.99 '
         '- symptoms: 1-2 concise sentences of visible symptoms '
         '- organic_treatment: Biological control or organic solution '
         '- chemical_treatment: Chemical fungicide or remedy if applicable '
         '- prevention: 1-2 sentences of prevention advice '
-        'Respond strictly in JSON format: '
+        'Respond strictly with a single valid JSON object matching this schema: '
         '{"is_plant": <true or false>, "crop": "...", "disease": "...", "pathogen": "...", "is_healthy": <true or false>, "confidence": <0.75-0.99>, "symptoms": "...", "organic_treatment": "...", "chemical_treatment": "...", "prevention": "..."}'
-        '\n$langInstruction'
+        '\nKeep "crop" and "disease" in English. For "symptoms", "organic_treatment", "chemical_treatment", and "prevention": $langInstruction'
       );
 
-      GenerateContentResponse? response;
+      final content = [
+        Content.multi([
+          prompt,
+          DataPart(mimeType, bytes),
+        ]),
+      ];
+
+      String? text;
+      Object? lastError;
       try {
-        response = await _model.generateContent([
-          Content.multi([
-            prompt,
-            DataPart('image/jpeg', bytes),
-          ]),
-        ]).timeout(const Duration(seconds: 4));
+        final response = await _primaryModel
+            .generateContent(content)
+            .timeout(const Duration(seconds: 40));
+        text = response.text?.trim();
       } catch (e) {
-        debugPrint('Cloud AI unavailable or offline ($e). Fast fallback to on-device PlantAi model.');
-        return await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+        lastError = e;
+        debugPrint('Primary Gemini vision model failed ($e). Trying backup model.');
       }
 
-      final text = response.text?.trim() ?? '';
-      if (text.isEmpty) {
-        return await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+      if (text == null || text.isEmpty) {
+        try {
+          final backupResponse = await _backupModel
+              .generateContent(content)
+              .timeout(const Duration(seconds: 40));
+          text = backupResponse.text?.trim();
+        } catch (e) {
+          lastError = e;
+          debugPrint('Backup Gemini vision model failed ($e). Falling back to on-device PlantAi model.');
+          final offlineResult = await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+          return offlineResult.copyWith(fallbackReason: 'Cloud AI error: $lastError');
+        }
+      }
+
+      if (text == null || text.isEmpty) {
+        final offlineResult = await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+        return offlineResult.copyWith(fallbackReason: 'Cloud AI returned empty response');
       }
 
       return _parsePlantAiResponse(text);
     } catch (e) {
-      debugPrint('Cloud AI scan failed ($e). Fast fallback to on-device PlantAi model.');
-      return await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+      debugPrint('Cloud AI scan failed ($e). Falling back to on-device PlantAi model.');
+      final offlineResult = await _cropMlService.classifyCrop(imageFile, selectedCrop: selectedCrop);
+      return offlineResult.copyWith(fallbackReason: 'Cloud AI error: $e');
     }
   }
 
@@ -151,7 +204,7 @@ class AiScannerService {
           ? 'No chemical treatment needed.'
           : (data['chemical_treatment'] ?? 'Refer to biological control remedies above.').toString();
 
-      final isInModel = CropMlService.isCropInModelDataset(crop);
+      final isInModel = plantAiMatch != null;
       final source = isInModel ? ScanSource.deepLearningModel : ScanSource.geminiVision;
 
       final diagnosisText = StringBuffer();
@@ -184,6 +237,7 @@ class AiScannerService {
         chemicalTreatment: chemical,
         prevention: prevention,
         fullDiagnosisText: diagnosisText.toString(),
+        classIndex: plantAiMatch?.index,
         topPredictions: plantAiMatch != null
             ? [
                 PlantAiPrediction(
@@ -205,8 +259,8 @@ class AiScannerService {
         condition: isHealthy ? 'Healthy' : 'Condition Identified',
         isHealthy: isHealthy,
         confidence: 0.88,
-        isInModelData: true,
-        source: ScanSource.deepLearningModel,
+        isInModelData: false,
+        source: ScanSource.geminiVision,
         cause: 'Foliar pathology assessment',
         symptoms: rawText,
         organicTreatment: 'Maintain crop hygiene and organic biological sprays.',
@@ -242,10 +296,10 @@ class AiScannerService {
         '$langInstruction'
       );
 
-      final response = await _model.generateContent([
+      final response = await _soilModel.generateContent([
         Content.multi([
           prompt,
-          DataPart('image/jpeg', bytes),
+          DataPart(_detectMimeType(imageFile.path), bytes),
         ]),
       ]).timeout(const Duration(seconds: 45));
 

@@ -19,7 +19,6 @@ import 'package:smart_farm/widgets/animated_weather_icon.dart';
 import 'package:smart_farm/screens/reminders_screen.dart';
 import 'package:smart_farm/screens/videos_screen.dart';
 import 'package:smart_farm/widgets/fast_page_route.dart';
-import 'package:smart_farm/screens/my_crops_screen.dart';
 import 'package:smart_farm/screens/locate_farm_screen.dart';
 import 'package:smart_farm/screens/language_selection_screen.dart';
 
@@ -515,18 +514,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Quick Actions Grid
   Widget _buildFunctionGrid(BuildContext context) {
-    // 1. "My Crops" icon fixed to Icons.eco (leaf/plant) instead of tractor.
-    // 2. Duplicate "Scan Crop" removed and replaced with "Govt Schemes" (wired to GovtSchemesScreen).
-    // 3. Tractor icon Icons.agriculture reserved exclusively for Hire Machinery.
+    // 1. Duplicate "Scan Crop" replaced with "Govt Schemes" (wired to GovtSchemesScreen).
+    // 2. Tractor icon Icons.agriculture reserved exclusively for Hire Machinery.
     final items = [
-      {
-        'title': 'my_crops',
-        'icon': Icons.eco, // Fixed: leaf/plant icon
-        'color': Colors.green.shade100,
-        'onTap': () {
-          Navigator.push(context, FastPageRoute(page: const MyCropsScreen()));
-        }
-      },
       {
         'title': 'govt_schemes', // Replaced duplicate "scan_crop"
         'icon': Icons.account_balance,
@@ -705,11 +695,6 @@ class _HomeScreenState extends State<HomeScreen> {
 /// Search Delegate for features search
 class AppSearchDelegate extends SearchDelegate {
   final List<Map<String, dynamic>> searchItems = [
-    {
-      'title': 'My Crops Tracking',
-      'icon': Icons.eco, // Updated to plant icon
-      'screen': const MyCropsScreen()
-    },
     {
       'title': 'Government Schemes',
       'icon': Icons.account_balance,

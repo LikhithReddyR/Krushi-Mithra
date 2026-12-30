@@ -55,8 +55,8 @@ void main() {
     // 4. Verify "Govt Schemes" tile is present in the Quick Actions grid
     expect(find.text('Govt Schemes'), findsOneWidget);
 
-    // 5. Verify "My Crops" uses leaf/plant icon (Icons.eco)
-    expect(find.byIcon(Icons.eco), findsOneWidget);
+    // 5. Verify "My Crops" tile has been removed from Quick Actions
+    expect(find.text('My Crops'), findsNothing);
 
     // 6. Verify "Hire Machinery" uses tractor icon (Icons.agriculture)
     expect(find.byIcon(Icons.agriculture), findsOneWidget);

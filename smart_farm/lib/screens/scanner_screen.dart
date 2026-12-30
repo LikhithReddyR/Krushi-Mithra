@@ -451,6 +451,38 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                if (resultObj != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        resultObj.source == ScanSource.geminiVision
+                            ? Icons.cloud_done_outlined
+                            : Icons.phone_android_outlined,
+                        size: 14,
+                        color: resultObj.source == ScanSource.geminiVision
+                            ? Colors.lightBlueAccent
+                            : Colors.amberAccent,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          resultObj.fallbackReason != null
+                              ? '${resultObj.sourceBadgeLabel} (Fallback: ${resultObj.fallbackReason})'
+                              : resultObj.sourceBadgeLabel,
+                          style: TextStyle(
+                            color: resultObj.source == ScanSource.geminiVision
+                                ? Colors.lightBlueAccent
+                                : Colors.white70,
+                            fontSize: 11,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

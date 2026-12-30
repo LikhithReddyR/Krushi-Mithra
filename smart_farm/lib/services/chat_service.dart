@@ -56,7 +56,7 @@ IMPORTANT:
     );
 
     _backupModel = GenerativeModel(
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash',
       apiKey: ApiConfig.geminiApiKey,
       systemInstruction: Content.system(_systemInstruction),
       generationConfig: GenerationConfig(temperature: 0.25, maxOutputTokens: 500),
